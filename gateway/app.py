@@ -1,17 +1,8 @@
-﻿import ssl, os, json, datetime, http.server, socketserver, sys, traceback
-
+import ssl, os, json, http.server, socketserver, sys, traceback
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LOG_FILE = os.path.join(BASE, "logs", "audit.log")
 sys.path.insert(0, BASE)
 from policy_engine.pdp import evaluate
-
-def log_decision(device_id, resource, allowed, reason):
-    entry = {"timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(), "device_id": device_id,
-             "resource": resource, "decision": "ALLOW" if allowed else "DENY", "reason": reason}
-    os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)
-    with open(LOG_FILE, "a") as f:
-        f.write(json.dumps(entry) + "\n")
-    print(f"[{entry['decision']}] {device_id} -> {resource} :: {reason}", flush=True)
+from gateway.audit_chain import log_decision
 
 class Handler(http.server.BaseHTTPRequestHandler):
     def _handle(self):
@@ -50,16 +41,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 class TLSServer(socketserver.TCPServer):
     allow_reuse_address = True
-
     def __init__(self, server_address, handler_class, ssl_context):
         self.ssl_context = ssl_context
         super().__init__(server_address, handler_class)
-
     def get_request(self):
         newsocket, fromaddr = self.socket.accept()
+        newsocket.settimeout(5)                  # a silent client cannot hold the gateway
         try:
             connstream = self.ssl_context.wrap_socket(newsocket, server_side=True)
-        except ssl.SSLError as e:
+        except OSError as e:
             print(f"[TLS HANDSHAKE FAILED] {fromaddr}: {e}", flush=True)
             newsocket.close()
             raise
@@ -73,8 +63,6 @@ if __name__ == "__main__":
     )
     context.load_verify_locations(cafile=os.path.join(BASE, "ca", "ca_cert.pem"))
     context.verify_mode = ssl.CERT_REQUIRED
-
     server = TLSServer(("127.0.0.1", 8443), Handler, context)
     print("Zero Trust Gateway (Policy Enforcement Point) listening on https://127.0.0.1:8443", flush=True)
-    print("Audit log:", LOG_FILE, flush=True)
     server.serve_forever()

@@ -1,4 +1,4 @@
-﻿import sys, os, json, datetime
+import sys, os, json, datetime
 from cryptography import x509
 from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes, serialization
@@ -39,7 +39,7 @@ def issue(device_id, device_type, trust_score, valid_days=365):
 
     registry = {}
     if os.path.exists(REGISTRY):
-        with open(REGISTRY) as f:
+        with open(REGISTRY, encoding="utf-8-sig") as f:
             registry = json.load(f)
     registry[device_id] = {"device_type": device_type, "trust_score": trust_score, "revoked": False, "serial": str(cert.serial_number)}
     os.makedirs(os.path.dirname(REGISTRY), exist_ok=True)

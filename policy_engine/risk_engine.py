@@ -1,4 +1,4 @@
-﻿import json, os, time, datetime
+import json, os, time, datetime
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE_FILE = os.path.join(BASE, "policies", "risk_state.json")
@@ -42,8 +42,7 @@ def record_and_score(device_id, base_trust_score):
     request_count = len(history)
     anomaly = request_count > MAX_REQUESTS_PER_WINDOW
 
-    if anomaly:
-        strikes += 1
+    strikes = strikes + 1 if anomaly else 0      # one normal request ends the series, so only strikes in a row count
     state[device_id] = {"hits": history, "strikes": strikes}
     _save(STATE_FILE, state)
 

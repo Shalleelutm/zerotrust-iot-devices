@@ -1,10 +1,10 @@
-﻿import sys, os, json
+import sys, os, json
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGISTRY = os.path.join(BASE, "policies", "devices.json")
 
 def revoke(device_id):
-    with open(REGISTRY) as f:
+    with open(REGISTRY, encoding="utf-8-sig") as f:
         registry = json.load(f)
     if device_id not in registry:
         print(f"Unknown device: {device_id}")

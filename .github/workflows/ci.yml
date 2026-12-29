@@ -1,9 +1,9 @@
-﻿name: CI
+name: CI
 
 on: [push, pull_request]
 
 jobs:
-  syntax-check:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,8 +11,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile-check every Python file
+        run: python -m compileall -q .
+      - name: Attack the gateway in 12 ways
         run: |
-          python -m py_compile $(find . -name "*.py" -not -path "./venv/*")
-      - name: Verify audit chain module imports cleanly
-        run: |
-          python -c "import ast; ast.parse(open('gateway/audit_chain.py').read())"
+          pip install -r requirements.txt
+          python tests/test_zero_trust.py
+          cat docs/test_results.md >> "$GITHUB_STEP_SUMMARY"
